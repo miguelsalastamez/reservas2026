@@ -1,66 +1,89 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
 
-export default function Home() {
+import React, { useState } from 'react';
+import { ReservationData, Extra } from '@/types/extra';
+import { mockExtras, mockVenues } from '@/data/mock';
+import ExtraSelectorCard from '@/components/ExtraSelectorCard';
+import ReservationSummary from '@/components/ReservationSummary';
+
+export default function ClientBookingPage() {
+  const [reservation, setReservation] = useState<ReservationData>({
+    date: new Date(2026, 3, 11), // Un Sábado
+    eventType: 'Boda',
+    guestCount: 200,
+    durationInDays: 1,
+    selectedVenueId: 'v1'
+  });
+
+  const [selectedExtraIds, setSelectedExtraIds] = useState<string[]>(
+    mockExtras.filter(e => e.isMandatory).map(e => e.id)
+  );
+
+  const toggleExtra = (id: string, selected: boolean) => {
+    if (selected) {
+      setSelectedExtraIds([...selectedExtraIds, id]);
+    } else {
+      setSelectedExtraIds(selectedExtraIds.filter(eid => eid !== id));
+    }
+  };
+
+  const selectedExtrasList = mockExtras.filter(e => selectedExtraIds.includes(e.id));
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="container animate-fade" style={{ paddingBlock: '80px' }}>
+      <div style={{ marginBottom: '60px' }}>
+        <h1 style={{ fontSize: '3.5rem', marginBottom: '16px', backgroundImage: 'linear-gradient(to right, #fff, #888)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          Configura tu Evento
+        </h1>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '1.2rem', maxWidth: '600px' }}>
+          Personaliza tu experiencia en {mockVenues[0].name} con nuestros servicios exclusivos.
+        </p>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) 1fr', gap: '60px', alignItems: 'start' }}>
+        <div style={{ display: 'grid', gap: '40px' }}>
+          <section>
+            <div style={{ display: 'flex', gap: '20px', marginBottom: '32px' }}>
+              <select
+                value={reservation.eventType}
+                onChange={(e) => setReservation({ ...reservation, eventType: e.target.value })}
+                style={{ width: 'auto', fontWeight: 'bold' }}
+              >
+                <option value="Boda">Boda</option>
+                <option value="Graduación">Graduación</option>
+                <option value="XV Años">XV Años</option>
+              </select>
+              <input
+                type="number"
+                value={reservation.guestCount}
+                onChange={(e) => setReservation({ ...reservation, guestCount: Number(e.target.value) })}
+                style={{ width: '120px', textAlign: 'center' }}
+              />
+              <span style={{ alignSelf: 'center', color: 'var(--text-secondary)' }}>Invitados</span>
+            </div>
+
+            <div className="grid-auto">
+              {mockExtras.filter(e => e.supportedEventTypes.includes(reservation.eventType)).map(extra => (
+                <ExtraSelectorCard
+                  key={extra.id}
+                  extra={extra}
+                  reservationData={reservation}
+                  isSelected={selectedExtraIds.includes(extra.id)}
+                  onSelect={(selected) => toggleExtra(extra.id, selected)}
+                />
+              ))}
+            </div>
+          </section>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+        <aside>
+          <ReservationSummary
+            reservationData={reservation}
+            basePrice={25000} // Precio base del salón
+            selectedExtras={selectedExtrasList}
+          />
+        </aside>
+      </div>
+    </main>
   );
 }
